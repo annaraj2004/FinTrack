@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% block title %}Transactions | FinTrack{% endblock %}
+
+{% block content %}
+
+<!-- =============================================
+     SEARCH AND FILTER BAR
+     ============================================= -->
+<div class="dashboard-card filter-section">
+    <form method="get" action="{% url 'transactions' %}" id="filterForm">
+        <div class="filter-row">
+
+            <!-- Search Input -->
+            <div class="search-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text"
+                       name="search"
+                       id="searchInput"
+                       value="{{ search_query }}"
+                       placeholder="Search by title, category, or description..."
+                       class="search-input"
+                       autocomplete="off">
+                {% if search_query %}
+                <button type="button" class="clear-search" onclick="clearSearch()" title="Clear search">×</button>
+                {% endif %}
+            </div>
+
+            <!-- Type Filter -->
+            <select name="type" class="filter-select" onchange="this.form.submit()" id="typeFilter">
+                <option value="" {% if not filter_type %}selected{% endif %}>All Types</option>
+                <option value="income" {% if filter_type == 'income' %}selected{% endif %}>💰 Income</option>
+                <option value="expense" {% if filter_type == 'expense' %}selected{% endif %}>💸 Expense</option>
+            </select>
+
+            <!-- Category Filter -->
+            <select name="category" class="filter-select" onchange="this.form.submit()" id="categoryFilter">
+                <option value="" {% if not filter_category %}selected{% endif %}>All Categories</option>
+                {% for value, label in category_choices %}
+                <option value="{{ value }}" {% if filter_category == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+
+            <!-- Amount Range -->
+            <input type="number" name="amount_min" value="{{ amount_min }}" placeholder="Min ₹" class="filter-input-sm" step="0.01" min="0">
+            <input type="number" name="amount_max" value="{{ amount_max }}" placeholder="Max ₹" class="filter-input-sm" step="0.01" min="0">
+
+            <!-- Sort -->
+            <select name="sort_by" class="filter-select" onchange="this.form.submit()" id="sortBy">
+                <option value="-date" {% if sort_by == '-date' %}selected{% endif %}>Newest First</option>
+                <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Oldest First</option>
+                <option value="-amount" {% if sort_by == '-amount' %}selected{% endif %}>Highest Amount</option>
+                <option value="amount" {% if sort_by == 'amount' %}selected{% endif %}>Lowest Amount</option>
+            </select>
+
+            <!-- Search Button -->
+            <button type="submit" class="btn btn-primary" id="searchBtn">Search</button>
+
+            <!-- Clear Filters -->
+            {% if search_query or filter_type or filter_category or date_from or date_to or amount_min or amount_max %}
+            <a href="{% url 'transactions' %}" class="btn btn-outline" id="clearFiltersBtn">Clear</a>
+            {% endif %}
+        </div>
+
+        <!-- Date Range Row -->
+        <div class="filter-row date-filter-row">
+            <div class="date-filter-group">
+                <label class="filter-label">From Date:</label>
+                <input type="date" name="date_from" value="{{ date_from }}" class="filter-date" id="dateFrom">
+            </div>
+            <div class="date-filter-group">
+                <label class="filter-label">To Date:</label>
+                <input type="date" name="date_to" value="{{ date_to }}" class="filter-date" id="dateTo">
+            </div>
+            <button type="submit" class="btn btn-outline btn-sm" id="applyDateBtn">Apply Date Filter</button>
+
+            <!-- Export CSV -->
+            <a href="{% url 'csv_export' %}?search={{ search_query }}&type={{ filter_type }}&category={{ filter_category }}&date_from={{ date_from }}&date_to={{ date_to }}"
+               class="btn btn-outline btn-sm export-btn">📥 Export CSV</a>
+        </div>
+    </form>
+</div>
+
+<!-- =============================================
+     TRANSACTION TABLE
+     ============================================= -->
+<div class="dashboard-card">
+
+    <!-- Table Header -->
+    <div class="card-header">
+        <div class="results-info">
+            <h2 class="section-title">All Transactions</h2>
+            <span class="results-count">{{ total_count }} record{{ total_count|pluralize }}</span>
+        </div>
+        <a href="{% url 'add_transaction' %}" class="btn btn-primary" id="addTransactionBtn">➕ Add Transaction</a>
+    </div>
+
+    {% if transactions %}
+    <div class="table-responsive">
+        <table class="data-table transactions-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-center">Receipt</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for txn in transactions %}
+                <tr class="{% if txn.transaction_type == 'income' %}row-income{% else %}row-expense{% endif %}">
+                    <td class="txn-id">{{ txn.id }}</td>
+                    <td class="txn-title"><strong>{{ txn.title }}</strong></td>
+                    <td>
+                        <span class="badge {% if txn.transaction_type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                            {% if txn.transaction_type == 'income' %}💰{% else %}💸{% endif %}
+                            {{ txn.get_transaction_type_display }}
+                        </span>
+                    </td>
+                    <td>{{ txn.get_category_display }}</td>
+                    <td>{{ txn.date|date:"d M Y" }}</td>
+                    <td class="text-right amount-cell">
+                        <span class="{% if txn.transaction_type == 'income' %}income-text{% else %}expense-text{% endif %} amount-value">
+                            {% if txn.transaction_type == 'income' %}+{% else %}-{% endif %}₹{{ txn.amount|floatformat:2 }}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        {% if txn.receipt %}
+                        <a href="{{ txn.receipt.url }}" target="_blank" class="receipt-icon" title="View Receipt">🧾</a>
+                        {% else %}
+                        <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center actions-cell">
+                        <a href="{% url 'edit_transaction' txn.id %}"
+                           class="action-btn edit-btn"
+                           title="Edit Transaction">✏️</a>
+
+                        <form method="post"
+                              action="{% url 'delete_transaction' txn.id %}"
+                              class="inline-form"
+                              onsubmit="return confirmDelete('{{ txn.title|escapejs }}')">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="action-btn delete-btn"
+                                    title="Delete Transaction">🗑️</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- PAGINATION -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination-wrapper">
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&search={{ search_query }}&type={{ filter_type }}&category={{ filter_category }}&date_from={{ date_from }}&date_to={{ date_to }}&sort_by={{ sort_by }}&amount_min={{ amount_min }}&amount_max={{ amount_max }}"
+               class="page-link">← Previous</a>
+            {% endif %}
+
+            {% for page_num in page_obj.paginator.page_range %}
+                {% if page_obj.number == page_num %}
+                    <span class="page-link active">{{ page_num }}</span>
+                {% elif page_num > page_obj.number|add:'-3' and page_num < page_obj.number|add:'3' %}
+                    <a href="?page={{ page_num }}&search={{ search_query }}&type={{ filter_type }}&category={{ filter_category }}&date_from={{ date_from }}&date_to={{ date_to }}&sort_by={{ sort_by }}&amount_min={{ amount_min }}&amount_max={{ amount_max }}"
+                       class="page-link">{{ page_num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&search={{ search_query }}&type={{ filter_type }}&category={{ filter_category }}&date_from={{ date_from }}&date_to={{ date_to }}&sort_by={{ sort_by }}&amount_min={{ amount_min }}&amount_max={{ amount_max }}"
+               class="page-link">Next →</a>
+            {% endif %}
+        </div>
+        <p class="pagination-info">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            ({{ page_obj.paginator.count }} total records)
+        </p>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+        <div class="empty-icon">
+            {% if search_query or filter_type or filter_category %}🔍{% else %}📭{% endif %}
+        </div>
+        <h3>
+            {% if search_query or filter_type or filter_category %}
+                No transactions match your search
+            {% else %}
+                No transactions yet
+            {% endif %}
+        </h3>
+        <p>
+            {% if search_query or filter_type or filter_category %}
+                Try adjusting your filters or search term.
+            {% else %}
+                Get started by adding your first transaction.
+            {% endif %}
+        </p>
+        {% if search_query or filter_type or filter_category %}
+        <a href="{% url 'transactions' %}" class="btn btn-outline">Clear Filters</a>
+        {% else %}
+        <a href="{% url 'add_transaction' %}" class="btn btn-primary">Add Transaction</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

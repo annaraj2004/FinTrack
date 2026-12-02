@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Edit Transaction | Expense Tracker{% endblock %}
+
+{% block content %}
+
+<div class="form-page-layout">
+
+    <!-- Left: Edit Form Card -->
+    <div class="dashboard-card form-card">
+        <div class="card-header">
+            <h2 class="section-title">✏️ Edit Transaction</h2>
+            <a href="{% url 'transactions' %}" class="btn btn-outline btn-sm">← Back to Transactions</a>
+        </div>
+
+        <!-- Current transaction info banner -->
+        <div class="edit-info-banner">
+            <span class="edit-id">ID: #{{ expense.id }}</span>
+            <span class="edit-created">Created: {{ expense.created_at|date:"d M Y, H:i" }}</span>
+            <span class="badge {% if expense.transaction_type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                {{ expense.get_transaction_type_display }}
+            </span>
+        </div>
+
+        <form method="post" action="{% url 'edit_transaction' expense.id %}" id="editTransactionForm" novalidate>
+            {% csrf_token %}
+
+            <!-- Transaction Title -->
+            <div class="form-group">
+                <label class="form-label" for="{{ form.title.id_for_label }}">
+                    Transaction Title <span class="required">*</span>
+                </label>
+                {{ form.title }}
+                {% if form.title.errors %}
+                    <span class="field-error">{{ form.title.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Amount and Transaction Type -->
+            <div class="form-row-two">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.amount.id_for_label }}">
+                        Amount (₹) <span class="required">*</span>
+                    </label>
+                    {{ form.amount }}
+                    {% if form.amount.errors %}
+                        <span class="field-error">{{ form.amount.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.transaction_type.id_for_label }}">
+                        Transaction Type <span class="required">*</span>
+                    </label>
+                    {{ form.transaction_type }}
+                    {% if form.transaction_type.errors %}
+                        <span class="field-error">{{ form.transaction_type.errors.0 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Category -->
+            <div class="form-group">
+                <label class="form-label" for="{{ form.category.id_for_label }}">
+                    Category <span class="required">*</span>
+                </label>
+                {{ form.category }}
+                {% if form.category.errors %}
+                    <span class="field-error">{{ form.category.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Date -->
+            <div class="form-group">
+                <label class="form-label" for="{{ form.date.id_for_label }}">
+                    Transaction Date <span class="required">*</span>
+                </label>
+                {{ form.date }}
+                {% if form.date.errors %}
+                    <span class="field-error">{{ form.date.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+                <label class="form-label" for="{{ form.description.id_for_label }}">
+                    Description <span class="optional">(optional)</span>
+                </label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <span class="field-error">{{ form.description.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Non-field errors -->
+            {% if form.non_field_errors %}
+            <div class="form-error-box">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <!-- Action Buttons -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="updateTransactionBtn">
+                    ✅ Update Transaction
+                </button>
+                <a href="{% url 'transactions' %}" class="btn btn-outline" id="cancelEditBtn">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Right: Original Values Reference -->
+    <div class="tips-card">
+        <div class="dashboard-card">
+            <h3 class="section-title">📋 Original Values</h3>
+            <div class="original-values">
+                <div class="original-item">
+                    <span class="original-label">Title</span>
+                    <span class="original-value">{{ expense.title }}</span>
+                </div>
+                <div class="original-item">
+                    <span class="original-label">Amount</span>
+                    <span class="original-value">₹{{ expense.amount }}</span>
+                </div>
+                <div class="original-item">
+                    <span class="original-label">Type</span>
+                    <span class="original-value">{{ expense.get_transaction_type_display }}</span>
+                </div>
+                <div class="original-item">
+                    <span class="original-label">Category</span>
+                    <span class="original-value">{{ expense.get_category_display }}</span>
+                </div>
+                <div class="original-item">
+                    <span class="original-label">Date</span>
+                    <span class="original-value">{{ expense.date|date:"d M Y" }}</span>
+                </div>
+                {% if expense.description %}
+                <div class="original-item">
+                    <span class="original-label">Description</span>
+                    <span class="original-value">{{ expense.description }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Danger Zone: Delete -->
+        <div class="dashboard-card danger-zone">
+            <h3 class="section-title danger-title">⚠️ Danger Zone</h3>
+            <p class="danger-desc">Permanently delete this transaction. This cannot be undone.</p>
+            <form method="post" action="{% url 'delete_transaction' expense.id %}"
+                  onsubmit="return confirmDelete('{{ expense.title|escapejs }}')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger" id="deleteFromEditBtn">🗑️ Delete Transaction</button>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Login | Expense Tracker{% endblock title %}
+
+{% block auth_content %}
+<div class="auth-card">
+    <!-- Left Panel: Branding -->
+    <div class="auth-panel auth-brand-panel">
+        <div class="auth-brand-content">
+            <div class="auth-logo">₹</div>
+            <h2 class="auth-brand-title">Welcome Back!</h2>
+            <p class="auth-brand-desc">
+                Sign in to access your personal finance dashboard and 
+                continue tracking your expenses.
+            </p>
+            <div class="auth-features">
+                <div class="auth-feature-item">📊 View your Dashboard</div>
+                <div class="auth-feature-item">💰 Track Transactions</div>
+                <div class="auth-feature-item">📈 Generate Reports</div>
+                <div class="auth-feature-item">🔒 Secure & Encrypted</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel: Login Form -->
+    <div class="auth-panel auth-form-panel">
+        <div class="auth-form-container">
+            <h1 class="auth-title">Sign In</h1>
+            <p class="auth-subtitle">Enter your credentials to continue</p>
+
+            <form method="post" action="{% url 'login' %}" id="loginForm" novalidate>
+                {% csrf_token %}
+
+                <!-- Username -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.username.id_for_label }}">
+                        Username <span class="required">*</span>
+                    </label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <span class="field-error">{{ form.username.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Password -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.password.id_for_label }}">
+                        Password <span class="required">*</span>
+                    </label>
+                    <div class="password-wrapper">
+                        {{ form.password }}
+                        <button type="button" class="toggle-password" 
+                                onclick="togglePassword('{{ form.password.id_for_label }}', this)"
+                                aria-label="Toggle password visibility">👁</button>
+                    </div>
+                    {% if form.password.errors %}
+                        <span class="field-error">{{ form.password.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Non-field errors (invalid credentials) -->
+                {% if form.non_field_errors %}
+                    <div class="form-error-box">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+                    Sign In
+                </button>
+            </form>
+
+            <p class="auth-switch">
+                Don't have an account? <a href="{% url 'register' %}">Create one</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock auth_content %}

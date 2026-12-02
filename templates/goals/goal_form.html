@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2 class="section-title" style="font-size:22px;">{{ page_title }}</h2>
+    <a href="{% url 'goals_list' %}" class="btn btn-outline">← Back to Goals</a>
+</div>
+
+<div class="card form-container">
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-error">
+            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.title.id_for_label }}">Goal Title</label>
+            {{ form.title }}
+            {% if form.title.errors %}<ul class="errorlist">{% for e in form.title.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.target_amount.id_for_label }}">Target Amount (₹)</label>
+                {{ form.target_amount }}
+                {% if form.target_amount.errors %}<ul class="errorlist">{% for e in form.target_amount.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.target_date.id_for_label }}">Target Date (optional)</label>
+                {{ form.target_date }}
+                {% if form.target_date.errors %}<ul class="errorlist">{% for e in form.target_date.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.status.id_for_label }}">Status</label>
+            {{ form.status }}
+            {% if form.status.errors %}<ul class="errorlist">{% for e in form.status.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:24px;">
+            <button type="submit" class="btn btn-primary">💾 Save Goal</button>
+            <a href="{% url 'goals_list' %}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

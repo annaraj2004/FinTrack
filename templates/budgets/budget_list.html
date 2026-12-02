@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Budgets | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <h2 class="section-title" style="font-size:22px;margin-bottom:4px;">Monthly Budgets</h2>
+        <p class="text-muted">Track your spending limits for {{ month_name }} {{ selected_year }}</p>
+    </div>
+    <a href="{% url 'budget_add' %}" class="btn btn-primary">➕ Add Budget</a>
+</div>
+
+<!-- Month / Year Filter -->
+<div class="filters-bar" style="margin-bottom:24px;">
+    <form method="get" class="filters-row">
+        <div class="filter-group">
+            <label>Month</label>
+            <select name="month">
+                {% for num, name in month_options %}
+                <option value="{{ num }}" {% if num == selected_month %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>Year</label>
+            <select name="year">
+                {% for y in year_options %}
+                <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group" style="justify-content:flex-end;">
+            <label>&nbsp;</label>
+            <button type="submit" class="btn btn-primary">Filter</button>
+        </div>
+    </form>
+</div>
+
+{% if budget_data %}
+<div class="budget-grid">
+    {% for item in budget_data %}
+    <div class="budget-card">
+        <div class="budget-header">
+            <span class="budget-category">{{ item.budget.get_category_display }}</span>
+            <div class="budget-actions">
+                <a href="{% url 'budget_edit' item.budget.id %}" class="btn btn-outline btn-sm">✏️</a>
+                <form method="post" action="{% url 'budget_delete' item.budget.id %}" style="display:inline;" onsubmit="return confirm('Delete this budget?')">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">🗑️</button>
+                </form>
+            </div>
+        </div>
+        <div class="budget-amounts">
+            <span>Budget: <strong>₹{{ item.budget.amount }}</strong></span>
+            <span>Spent: <strong class="{% if item.percentage >= 100 %}text-danger{% elif item.percentage >= 80 %}text-warning{% else %}text-success{% endif %}">₹{{ item.spent }}</strong></span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar {{ item.status_class }}" style="width: {{ item.bar_width }}%;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:8px;">
+            <span class="text-muted">{{ item.percentage }}% used</span>
+            <span class="budget-remaining {% if item.remaining <= 0 %}exceeded{% elif item.percentage >= 80 %}warn{% else %}ok{% endif %}">
+                {% if item.remaining > 0 %}₹{{ item.remaining }} left{% else %}⚠️ Over by ₹{{ item.spent|add:"-"|add:item.budget.amount|floatformat:2 }}{% endif %}
+            </span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">💰</div>
+    <h3 class="empty-state-title">No budgets for {{ month_name }} {{ selected_year }}</h3>
+    <p class="empty-state-text">Set monthly spending limits to track your finances effectively.</p>
+    <a href="{% url 'budget_add' %}" class="btn btn-primary">➕ Create Your First Budget</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Import / Export | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <h2 class="section-title" style="font-size:22px;margin-bottom:4px;">Import / Export</h2>
+        <p class="text-muted">Move your transaction data in and out of FinTrack</p>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;" class="import-export-grid">
+
+    <!-- EXPORT SECTION -->
+    <div class="card">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:4px;">📤 Export Transactions</h3>
+        <p class="text-muted" style="font-size:13px;margin-bottom:20px;">Download your transactions as a CSV file for use in Excel or other tools.</p>
+
+        <form method="get" action="{% url 'csv_export' %}">
+            <div class="form-group">
+                <label>Transaction Type</label>
+                <select name="type">
+                    <option value="">All Transactions</option>
+                    <option value="income">Income Only</option>
+                    <option value="expense">Expenses Only</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>From Date</label>
+                    <input type="date" name="date_from">
+                </div>
+                <div class="form-group">
+                    <label>To Date</label>
+                    <input type="date" name="date_to">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-success" style="width:100%;">⬇️ Download CSV</button>
+        </form>
+
+        <div style="margin-top:16px;padding:12px;background:#F0FDF4;border-radius:8px;font-size:12px;color:#166534;">
+            <strong>CSV Columns:</strong> Title, Amount, Type, Category, Description, Date
+        </div>
+    </div>
+
+    <!-- IMPORT SECTION -->
+    <div class="card">
+        <h3 style="font-size:16px;font-weight:600;margin-bottom:4px;">📥 Import Transactions</h3>
+        <p class="text-muted" style="font-size:13px;margin-bottom:20px;">Upload a CSV file to bulk import transactions into FinTrack.</p>
+
+        <form method="post" action="{% url 'csv_import' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="{{ form.csv_file.id_for_label }}">Select CSV File (max 5MB)</label>
+                {{ form.csv_file }}
+                {% if form.csv_file.errors %}
+                <ul class="errorlist">{% for e in form.csv_file.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">⬆️ Upload & Preview</button>
+        </form>
+
+        <div style="margin-top:16px;padding:12px;background:#EFF6FF;border-radius:8px;font-size:12px;color:#1E40AF;">
+            <strong>Required CSV Columns:</strong> title, amount, transaction_type, category, date<br>
+            <strong>Optional:</strong> description<br>
+            <strong>Valid types:</strong> income, expense<br>
+            <strong>Valid categories:</strong> salary, freelance, food, transport, rent, etc.
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+@media (max-width: 768px) {
+    .import-export-grid { grid-template-columns: 1fr !important; }
+}
+</style>
+{% endblock %}

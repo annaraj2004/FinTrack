@@ -1,0 +1,9 @@
+# Requirements for Expense Tracker
+# Install all dependencies with: pip install -r requirements.txt
+
+# Django 4.2.4 supports MySQL 8.0+ (4.2.7+ requires MySQL 8.4+)
+Django==4.2.4
+
+# PyMySQL: Pure-Python MySQL driver — works on Windows WITHOUT needing
+# Microsoft C++ Build Tools (unlike mysqlclient which requires compilation).
+PyMySQL==1.1.0

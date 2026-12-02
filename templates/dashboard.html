@@ -1,0 +1,294 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | FinTrack{% endblock %}
+
+{% block content %}
+
+<!-- Page intro -->
+<div class="page-intro">
+    <h2>👋 Welcome back, {{ user.first_name|default:user.username }}!</h2>
+    <p>Here's your financial summary for {% now "F Y" %}. Stay on top of your money.</p>
+</div>
+
+<!-- ===================================================
+     SUMMARY CARDS
+     =================================================== -->
+<div class="summary-grid">
+
+    <!-- Total Income -->
+    <div class="summary-card income-card">
+        <div class="card-icon-wrap">💰</div>
+        <div class="card-content">
+            <span class="card-label">Total Income</span>
+            <span class="card-value" id="val-income">₹{{ total_income|floatformat:2 }}</span>
+        </div>
+        <div class="card-bg-icon">↑</div>
+    </div>
+
+    <!-- Total Expenses -->
+    <div class="summary-card expense-card">
+        <div class="card-icon-wrap">💸</div>
+        <div class="card-content">
+            <span class="card-label">Total Expenses</span>
+            <span class="card-value" id="val-expense">₹{{ total_expenses|floatformat:2 }}</span>
+        </div>
+        <div class="card-bg-icon">↓</div>
+    </div>
+
+    <!-- Balance -->
+    <div class="summary-card {% if balance >= 0 %}balance-positive-card{% else %}balance-negative-card{% endif %}">
+        <div class="card-icon-wrap">⚖️</div>
+        <div class="card-content">
+            <span class="card-label">Current Balance</span>
+            <span class="card-value {% if balance < 0 %}negative{% endif %}" id="val-balance">
+                {% if balance >= 0 %}₹{{ balance|floatformat:2 }}{% else %}-₹{{ balance|floatformat:2|slice:"1:" }}{% endif %}
+            </span>
+        </div>
+        <div class="card-bg-icon">$</div>
+    </div>
+
+    <!-- Total Transactions -->
+    <div class="summary-card transactions-card">
+        <div class="card-icon-wrap">📋</div>
+        <div class="card-content">
+            <span class="card-label">Total Transactions</span>
+            <span class="card-value" id="val-txn">{{ total_transactions }}</span>
+        </div>
+        <div class="card-bg-icon">#</div>
+    </div>
+
+</div>
+
+<!-- ===================================================
+     MONTHLY OVERVIEW + CATEGORY BREAKDOWN
+     =================================================== -->
+<div class="dashboard-row">
+
+    <!-- Monthly Overview -->
+    <div class="dashboard-card">
+        <div class="card-header">
+            <h2 class="section-title">📅 {{ month_name }} {{ year }} Overview</h2>
+            <a href="{% url 'reports' %}" class="btn btn-outline btn-sm">Full Report →</a>
+        </div>
+
+        <div class="monthly-stats">
+            <div class="monthly-stat-item">
+                <span class="monthly-stat-label">Monthly Income</span>
+                <span class="monthly-stat-value income-text">₹{{ monthly_income|floatformat:2 }}</span>
+            </div>
+            <div class="monthly-stat-item">
+                <span class="monthly-stat-label">Monthly Expenses</span>
+                <span class="monthly-stat-value expense-text">₹{{ monthly_expenses|floatformat:2 }}</span>
+            </div>
+            <div class="monthly-stat-item">
+                <span class="monthly-stat-label">Monthly Balance</span>
+                <span class="monthly-stat-value {% if monthly_balance >= 0 %}income-text{% else %}expense-text{% endif %}">
+                    ₹{{ monthly_balance|floatformat:2 }}
+                </span>
+            </div>
+            {% if monthly_income > 0 %}
+            <div class="monthly-stat-item">
+                <span class="monthly-stat-label">Savings Rate</span>
+                <span class="monthly-stat-value income-text">
+                    {% widthratio monthly_balance monthly_income 100 %}%
+                </span>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if monthly_income > 0 %}
+        <div class="spending-meter">
+            <div class="meter-labels">
+                <span>Spending Rate</span>
+                <span>{% widthratio monthly_expenses monthly_income 100 %}%</span>
+            </div>
+            <div class="meter-track">
+                <div class="meter-fill {% if monthly_expenses > monthly_income %}meter-danger{% endif %}"
+                     style="width: {% widthratio monthly_expenses monthly_income 100 %}%">
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="dashboard-card">
+        <div class="card-header">
+            <h2 class="section-title">📂 Expense Categories</h2>
+            <span class="section-subtitle">This month</span>
+        </div>
+
+        {% if category_data %}
+        <div class="category-list">
+            {% for item in category_data %}
+            <div class="category-item">
+                <div class="category-info">
+                    <span class="category-name">{{ item.category_display }}</span>
+                    <span class="category-amount">₹{{ item.total|floatformat:2 }}</span>
+                </div>
+                <div class="category-bar-track">
+                    <div class="category-bar-fill" style="width: {{ item.percentage }}%"></div>
+                </div>
+                <span class="category-pct">{{ item.percentage }}% of expenses</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state-small">
+            <div style="font-size:36px; opacity:.4;">📂</div>
+            <p>No expense categories recorded this month.</p>
+            <a href="{% url 'add_transaction' %}" class="btn btn-primary btn-sm">+ Add Expense</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ===================================================
+     MONTH-TO-MONTH COMPARISON
+     =================================================== -->
+{% if prev_month_income is not None or prev_month_expenses is not None %}
+<div class="dashboard-card">
+    <div class="card-header">
+        <h2 class="section-title">📊 Month-to-Month Comparison</h2>
+    </div>
+    <div class="comparison-grid">
+        <div class="comparison-item">
+            <span class="comparison-label">Last Month Income</span>
+            <span class="comparison-value income-text">₹{{ prev_month_income|floatformat:2 }}</span>
+        </div>
+        <div class="comparison-item">
+            <span class="comparison-label">This Month Income</span>
+            <span class="comparison-value income-text">₹{{ monthly_income|floatformat:2 }}</span>
+        </div>
+        <div class="comparison-item">
+            <span class="comparison-label">Last Month Expenses</span>
+            <span class="comparison-value expense-text">₹{{ prev_month_expenses|floatformat:2 }}</span>
+        </div>
+        <div class="comparison-item">
+            <span class="comparison-label">This Month Expenses</span>
+            <span class="comparison-value expense-text">₹{{ monthly_expenses|floatformat:2 }}</span>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- ===================================================
+     BUDGET OVERVIEW
+     =================================================== -->
+{% if budget_data %}
+<div class="dashboard-card">
+    <div class="card-header">
+        <h2 class="section-title">💰 Budget Overview</h2>
+        <a href="{% url 'budget_list' %}" class="btn btn-outline btn-sm">Manage Budgets →</a>
+    </div>
+    <div class="budget-overview-grid">
+        {% for b in budget_data %}
+        <div class="budget-overview-item">
+            <div class="budget-overview-header">
+                <span class="budget-category">{{ b.category_display }}</span>
+                <span class="budget-amounts">₹{{ b.spent|floatformat:2 }} / ₹{{ b.amount|floatformat:2 }}</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill {{ b.status_class }}" style="width: {{ b.spent_pct }}%"></div>
+            </div>
+            <span class="budget-remaining {% if b.status_class == 'exceeded' %}expense-text{% else %}income-text{% endif %}">
+                {% if b.remaining >= 0 %}₹{{ b.remaining|floatformat:2 }} remaining{% else %}Over budget!{% endif %}
+            </span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ===================================================
+     6-MONTH TREND CHART
+     =================================================== -->
+<div class="dashboard-card">
+    <div class="card-header">
+        <h2 class="section-title">📉 6-Month Financial Trend</h2>
+        <div class="trend-legend">
+            <span class="legend-income">Income</span>
+            <span class="legend-expense">Expenses</span>
+        </div>
+    </div>
+    <canvas id="trendChart" width="800" height="300"></canvas>
+</div>
+
+<!-- ===================================================
+     RECENT TRANSACTIONS
+     =================================================== -->
+<div class="dashboard-card">
+    <div class="card-header">
+        <h2 class="section-title">🕐 Recent Transactions</h2>
+        <a href="{% url 'transactions' %}" class="btn btn-outline btn-sm">View All →</a>
+    </div>
+
+    {% if recent_transactions %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for txn in recent_transactions %}
+                <tr class="{% if txn.transaction_type == 'income' %}row-income{% else %}row-expense{% endif %}">
+                    <td class="txn-title">{{ txn.title }}</td>
+                    <td>
+                        <span class="badge {% if txn.transaction_type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                            {{ txn.get_transaction_type_display }}
+                        </span>
+                    </td>
+                    <td>{{ txn.get_category_display }}</td>
+                    <td>{{ txn.date|date:"d M Y" }}</td>
+                    <td class="text-right {% if txn.transaction_type == 'income' %}income-text{% else %}expense-text{% endif %} amount-value">
+                        {% if txn.transaction_type == 'income' %}+{% else %}-{% endif %}₹{{ txn.amount|floatformat:2 }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h3>No transactions yet</h3>
+        <p>Start by adding your first income or expense transaction.</p>
+        <a href="{% url 'add_transaction' %}" class="btn btn-primary">+ Add First Transaction</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ===================================================
+     FINANCIAL INSIGHTS
+     =================================================== -->
+{% if insights %}
+<div class="dashboard-card">
+    <div class="card-header">
+        <h2 class="section-title">💡 Financial Insights</h2>
+    </div>
+    <ul class="insights-list">
+        {% for insight in insights %}
+        <li class="insight-item">{{ insight }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const trendData = {{ monthly_trend|safe }};
+    const budgetData = {{ budget_chart_data|safe }};
+    if (typeof trendData !== 'undefined' && trendData.length > 0) {
+        if (typeof renderTrendChart === 'function') {
+            renderTrendChart(trendData, 'trendChart');
+        }
+    }
+</script>
+{% endblock %}

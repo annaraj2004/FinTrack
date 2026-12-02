@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2 class="section-title" style="font-size:22px;">{{ page_title }}</h2>
+    <a href="{% url 'budget_list' %}" class="btn btn-outline">← Back to Budgets</a>
+</div>
+
+<div class="card form-container">
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-error">
+            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.category.id_for_label }}">Category</label>
+            {{ form.category }}
+            {% if form.category.errors %}
+            <ul class="errorlist">{% for e in form.category.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.month.id_for_label }}">Month</label>
+                {{ form.month }}
+                {% if form.month.errors %}
+                <ul class="errorlist">{% for e in form.month.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.year.id_for_label }}">Year</label>
+                {{ form.year }}
+                {% if form.year.errors %}
+                <ul class="errorlist">{% for e in form.year.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.amount.id_for_label }}">Budget Amount (₹)</label>
+            {{ form.amount }}
+            {% if form.amount.errors %}
+            <ul class="errorlist">{% for e in form.amount.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:24px;">
+            <button type="submit" class="btn btn-primary">💾 Save Budget</button>
+            <a href="{% url 'budget_list' %}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

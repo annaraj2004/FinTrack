@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}Add Transaction | FinTrack{% endblock %}
+{% block page_heading %}Add Transaction{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-card form-card">
+    <div class="card-header">
+        <h2 class="section-title">➕ New Transaction</h2>
+    </div>
+
+    <form method="post" action="{% url 'add_transaction' %}" enctype="multipart/form-data" id="addTransactionForm">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="form-errors">
+            {% for error in form.non_field_errors %}
+            <p class="error-msg">{{ error }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-grid">
+
+            <!-- Title -->
+            <div class="form-group">
+                <label for="id_title" class="form-label">Title <span class="required">*</span></label>
+                <input type="text" name="title" id="id_title"
+                       value="{{ form.title.value|default:'' }}"
+                       class="form-control {% if form.title.errors %}is-invalid{% endif %}"
+                       placeholder="e.g. Salary, Groceries..."
+                       required>
+                {% for error in form.title.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <!-- Amount -->
+            <div class="form-group">
+                <label for="id_amount" class="form-label">Amount (₹) <span class="required">*</span></label>
+                <input type="number" name="amount" id="id_amount"
+                       value="{{ form.amount.value|default:'' }}"
+                       class="form-control {% if form.amount.errors %}is-invalid{% endif %}"
+                       placeholder="0.00"
+                       step="0.01" min="0"
+                       required>
+                {% for error in form.amount.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <!-- Transaction Type -->
+            <div class="form-group">
+                <label for="id_transaction_type" class="form-label">Type <span class="required">*</span></label>
+                <select name="transaction_type" id="id_transaction_type"
+                        class="form-control {% if form.transaction_type.errors %}is-invalid{% endif %}"
+                        onchange="filterCategories(this.value)"
+                        required>
+                    <option value="">-- Select Type --</option>
+                    {% for value, label in form.transaction_type.field.choices %}
+                    {% if value %}
+                    <option value="{{ value }}" {% if form.transaction_type.value == value %}selected{% endif %}>{{ label }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+                {% for error in form.transaction_type.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <!-- Category -->
+            <div class="form-group">
+                <label for="id_category" class="form-label">Category <span class="required">*</span></label>
+                <select name="category" id="id_category"
+                        class="form-control {% if form.category.errors %}is-invalid{% endif %}"
+                        required>
+                    <option value="">-- Select Category --</option>
+                    {% for value, label in form.category.field.choices %}
+                    {% if value %}
+                    <option value="{{ value }}" {% if form.category.value == value %}selected{% endif %}>{{ label }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+                <small class="form-hint">Category options depend on transaction type.</small>
+                {% for error in form.category.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <!-- Date -->
+            <div class="form-group">
+                <label for="id_date" class="form-label">Date <span class="required">*</span></label>
+                <input type="date" name="date" id="id_date"
+                       value="{{ form.date.value|default:'' }}"
+                       class="form-control {% if form.date.errors %}is-invalid{% endif %}"
+                       required>
+                {% for error in form.date.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <!-- Receipt Upload -->
+            <div class="form-group">
+                <label for="id_receipt" class="form-label">Receipt (optional)</label>
+                <input type="file" name="receipt" id="id_receipt"
+                       class="form-control {% if form.receipt.errors %}is-invalid{% endif %}"
+                       accept="image/*,.pdf">
+                <small class="form-hint">Upload a photo or PDF of your receipt.</small>
+                {% for error in form.receipt.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <!-- Description -->
+            <div class="form-group form-group-full">
+                <label for="id_description" class="form-label">Description (optional)</label>
+                <textarea name="description" id="id_description"
+                          class="form-control {% if form.description.errors %}is-invalid{% endif %}"
+                          rows="3"
+                          placeholder="Add any additional notes...">{{ form.description.value|default:'' }}</textarea>
+                {% for error in form.description.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">💾 Save Transaction</button>
+            <a href="{% url 'transactions' %}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

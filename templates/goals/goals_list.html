@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Financial Goals | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <h2 class="section-title" style="font-size:22px;margin-bottom:4px;">Financial Goals</h2>
+        <p class="text-muted">Track progress towards your savings targets ({{ total_goals }} goal{{ total_goals|pluralize }})</p>
+    </div>
+    <a href="{% url 'goal_add' %}" class="btn btn-primary">🎯 Add Goal</a>
+</div>
+
+{% if goals_data %}
+{% for item in goals_data %}
+{% with goal=item.goal %}
+<div class="goal-card">
+    <div class="goal-header">
+        <div>
+            <h3 class="goal-title">{{ goal.title }}</h3>
+            <span class="badge {% if goal.status == 'active' %}badge-income{% elif goal.status == 'completed' %}badge-income{% else %}{% endif %}" style="{% if goal.status == 'paused' %}background:#F1F5F9;color:#64748B;{% endif %}">
+                {% if goal.status == 'active' %}🟢{% elif goal.status == 'completed' %}✅{% else %}⏸{% endif %} {{ goal.get_status_display }}
+            </span>
+        </div>
+        <div style="display:flex;gap:8px;">
+            <a href="{% url 'goal_edit' goal.id %}" class="btn btn-outline btn-sm">✏️ Edit</a>
+            <form method="post" action="{% url 'goal_delete' goal.id %}" style="display:inline;" onsubmit="return confirm('Delete goal: {{ goal.title }}?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">🗑️</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="goal-amounts">
+        <div class="goal-amount-item">
+            <div class="goal-amount-label">Target</div>
+            <div class="goal-amount-value" style="color:#4F46E5;">₹{{ goal.target_amount }}</div>
+        </div>
+        <div class="goal-amount-item">
+            <div class="goal-amount-label">Saved</div>
+            <div class="goal-amount-value" style="color:#059669;">₹{{ item.total_saved }}</div>
+        </div>
+        <div class="goal-amount-item">
+            <div class="goal-amount-label">Remaining</div>
+            <div class="goal-amount-value" style="color:#DC2626;">₹{{ item.remaining }}</div>
+        </div>
+    </div>
+
+    <div class="progress-bar-container" style="height:12px;margin-bottom:8px;">
+        <div class="progress-bar progress-normal" style="width:{{ item.progress_percentage }}%;background:#4F46E5;"></div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+        <span class="text-muted">{{ item.progress_percentage }}% complete</span>
+        {% if goal.target_date %}<span class="text-muted">🎯 Target: {{ goal.target_date }}</span>{% endif %}
+        {% if goal.required_monthly_savings %}<span class="text-muted">📅 ₹{{ goal.required_monthly_savings }}/month needed</span>{% endif %}
+    </div>
+
+    <!-- Add Contribution Form -->
+    {% if goal.status == 'active' %}
+    <div style="border-top:1px solid #F1F5F9;padding-top:16px;">
+        <form method="post" action="{% url 'goal_contribute' goal.id %}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom:0;flex:1;min-width:140px;">
+                <label style="font-size:12px;">Add Contribution (₹)</label>
+                <input type="number" name="amount" placeholder="Amount" min="0.01" step="0.01" required style="width:100%;">
+            </div>
+            <div class="form-group" style="margin-bottom:0;flex:1;min-width:140px;">
+                <label style="font-size:12px;">Date</label>
+                <input type="date" name="contribution_date" value="{% now 'Y-m-d' %}" required style="width:100%;">
+            </div>
+            <div class="form-group" style="margin-bottom:0;flex:2;min-width:200px;">
+                <label style="font-size:12px;">Note (optional)</label>
+                <input type="text" name="note" placeholder="Note..." style="width:100%;">
+            </div>
+            <button type="submit" class="btn btn-success btn-sm" style="white-space:nowrap;">💰 Add</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Contribution History -->
+    {% with contributions=goal.contributions.all %}
+    {% if contributions %}
+    <div style="margin-top:16px;border-top:1px solid #F1F5F9;padding-top:12px;">
+        <p style="font-size:12px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;">Recent Contributions</p>
+        {% for contrib in contributions|slice:":5" %}
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F8FAFC;font-size:13px;">
+            <span>{{ contrib.contribution_date }} {% if contrib.note %}— {{ contrib.note }}{% endif %}</span>
+            <span style="color:#059669;font-weight:600;">+₹{{ contrib.amount }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+</div>
+{% endwith %}
+{% endfor %}
+
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">🎯</div>
+    <h3 class="empty-state-title">No Financial Goals Yet</h3>
+    <p class="empty-state-text">Set savings goals for vacations, emergency funds, gadgets, or anything you are working towards.</p>
+    <a href="{% url 'goal_add' %}" class="btn btn-primary">🎯 Create Your First Goal</a>
+</div>
+{% endif %}
+{% endblock %}

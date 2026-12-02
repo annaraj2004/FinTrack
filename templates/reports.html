@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% block title %}Reports | Expense Tracker{% endblock %}
+
+{% block content %}
+
+<!-- =============================================
+     MONTH/YEAR SELECTOR
+     ============================================= -->
+<div class="dashboard-card">
+    <div class="card-header">
+        <h2 class="section-title">📈 Financial Reports</h2>
+    </div>
+
+    <form method="get" action="{% url 'reports' %}" class="report-selector" id="reportForm">
+        <div class="selector-row">
+            <div class="form-group selector-group">
+                <label class="form-label">Select Month:</label>
+                <select name="month" class="filter-select" id="monthSelect" onchange="this.form.submit()">
+                    {% for num, name in month_options %}
+                    <option value="{{ num }}" {% if selected_month == num %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group selector-group">
+                <label class="form-label">Select Year:</label>
+                <select name="year" class="filter-select" id="yearSelect" onchange="this.form.submit()">
+                    {% for year in year_options %}
+                    <option value="{{ year }}" {% if selected_year == year %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="generateReportBtn">Generate Report</button>
+        </div>
+    </form>
+</div>
+
+<!-- =============================================
+     MONTHLY SUMMARY CARDS
+     ============================================= -->
+<div class="summary-grid summary-grid-3">
+
+    <div class="summary-card income-card">
+        <div class="card-icon income-icon">💰</div>
+        <div class="card-content">
+            <span class="card-label">{{ month_name }} Income</span>
+            <span class="card-value">₹{{ monthly_income|floatformat:2 }}</span>
+        </div>
+    </div>
+
+    <div class="summary-card expense-card">
+        <div class="card-icon expense-icon">💸</div>
+        <div class="card-content">
+            <span class="card-label">{{ month_name }} Expenses</span>
+            <span class="card-value">₹{{ monthly_expenses|floatformat:2 }}</span>
+        </div>
+    </div>
+
+    <div class="summary-card {% if monthly_balance >= 0 %}balance-positive-card{% else %}balance-negative-card{% endif %}">
+        <div class="card-icon balance-icon">⚖️</div>
+        <div class="card-content">
+            <span class="card-label">{{ month_name }} Balance</span>
+            <span class="card-value {% if monthly_balance < 0 %}negative{% endif %}">
+                ₹{{ monthly_balance|floatformat:2 }}
+            </span>
+        </div>
+    </div>
+
+</div>
+
+<!-- =============================================
+     CATEGORY BREAKDOWN + TRANSACTION LIST
+     ============================================= -->
+<div class="dashboard-row">
+
+    <!-- Category Breakdown -->
+    <div class="dashboard-card">
+        <div class="card-header">
+            <h2 class="section-title">📂 Expense by Category</h2>
+            <span class="section-subtitle">{{ month_name }} {{ selected_year }}</span>
+        </div>
+
+        {% if category_data %}
+        <div class="category-list">
+            {% for item in category_data %}
+            <div class="category-item">
+                <div class="category-info">
+                    <span class="category-name">{{ item.category_display }}</span>
+                    <span class="category-amount expense-text">₹{{ item.total|floatformat:2 }}</span>
+                </div>
+                <div class="category-bar-track">
+                    <div class="category-bar-fill" style="width: {{ item.percentage }}%"></div>
+                </div>
+                <span class="category-pct">{{ item.percentage }}%</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state-small">
+            <p>No expenses recorded for {{ month_name }} {{ selected_year }}.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Monthly Transactions Summary -->
+    <div class="dashboard-card">
+        <div class="card-header">
+            <h2 class="section-title">📋 Transactions — {{ month_name }} {{ selected_year }}</h2>
+        </div>
+
+        {% if monthly_transactions %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th class="text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for txn in monthly_transactions %}
+                    <tr>
+                        <td>{{ txn.title }}</td>
+                        <td>
+                            <span class="badge {% if txn.transaction_type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                                {{ txn.get_transaction_type_display }}
+                            </span>
+                        </td>
+                        <td>{{ txn.get_category_display }}</td>
+                        <td>{{ txn.date|date:"d M" }}</td>
+                        <td class="text-right {% if txn.transaction_type == 'income' %}income-text{% else %}expense-text{% endif %}">
+                            {% if txn.transaction_type == 'income' %}+{% else %}-{% endif %}₹{{ txn.amount|floatformat:2 }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state-small">
+            <p>No transactions found for {{ month_name }} {{ selected_year }}.</p>
+            <a href="{% url 'add_transaction' %}" class="btn btn-primary btn-sm">Add Transaction</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- =============================================
+     12-MONTH ANNUAL OVERVIEW
+     ============================================= -->
+{% if annual_summary %}
+<div class="dashboard-card">
+    <div class="card-header">
+        <h2 class="section-title">📆 Annual Overview — {{ selected_year }}</h2>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table annual-table">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th class="text-right">Transactions</th>
+                    <th class="text-right income-text">Income</th>
+                    <th class="text-right expense-text">Expenses</th>
+                    <th class="text-right">Net Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in annual_summary %}
+                <tr {% if row.month_num == selected_month %}class="highlight-row"{% endif %}>
+                    <td><strong>{{ row.month_name }}</strong></td>
+                    <td class="text-right">{{ row.transaction_count }}</td>
+                    <td class="text-right income-text">₹{{ row.total_income|floatformat:2 }}</td>
+                    <td class="text-right expense-text">₹{{ row.total_expenses|floatformat:2 }}</td>
+                    <td class="text-right {% if row.net_balance >= 0 %}income-text{% else %}expense-text{% endif %}">
+                        ₹{{ row.net_balance|floatformat:2 }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="dashboard-card">
+    <div class="empty-state-small">
+        <p>No data available for {{ selected_year }}.</p>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

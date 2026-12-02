@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2 class="section-title" style="font-size:22px;">{{ page_title }}</h2>
+    <a href="{% url 'recurring_list' %}" class="btn btn-outline">← Back to Recurring</a>
+</div>
+
+<div class="card form-container">
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-error">
+            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.title.id_for_label }}">Title</label>
+            {{ form.title }}
+            {% if form.title.errors %}<ul class="errorlist">{% for e in form.title.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.transaction_type.id_for_label }}">Type</label>
+                {{ form.transaction_type }}
+                {% if form.transaction_type.errors %}<ul class="errorlist">{% for e in form.transaction_type.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.amount.id_for_label }}">Amount (₹)</label>
+                {{ form.amount }}
+                {% if form.amount.errors %}<ul class="errorlist">{% for e in form.amount.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.category.id_for_label }}">Category</label>
+                {{ form.category }}
+                {% if form.category.errors %}<ul class="errorlist">{% for e in form.category.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.frequency.id_for_label }}">Frequency</label>
+                {{ form.frequency }}
+                {% if form.frequency.errors %}<ul class="errorlist">{% for e in form.frequency.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.start_date.id_for_label }}">Start Date</label>
+                {{ form.start_date }}
+                {% if form.start_date.errors %}<ul class="errorlist">{% for e in form.start_date.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+            <div class="form-group">
+                <label for="{{ form.next_due_date.id_for_label }}">Next Due Date</label>
+                {{ form.next_due_date }}
+                {% if form.next_due_date.errors %}<ul class="errorlist">{% for e in form.next_due_date.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.end_date.id_for_label }}">End Date (optional)</label>
+            {{ form.end_date }}
+            {% if form.end_date.errors %}<ul class="errorlist">{% for e in form.end_date.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.description.id_for_label }}">Description (optional)</label>
+            {{ form.description }}
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:24px;">
+            <button type="submit" class="btn btn-primary">💾 Save</button>
+            <a href="{% url 'recurring_list' %}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Import Preview | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2 class="section-title" style="font-size:22px;">Import Preview</h2>
+    <a href="{% url 'csv_import' %}" class="btn btn-outline">← Back to Import</a>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+    <p style="font-size:14px;">
+        <strong>{{ preview_rows|length }}</strong> valid rows ready to import.
+        {% if row_errors %}<span class="text-danger"> {{ row_errors|length }} rows have errors and will be skipped.</span>{% endif %}
+    </p>
+</div>
+
+{% if row_errors %}
+<div class="card" style="margin-bottom:20px;border-left:4px solid #DC2626;">
+    <h3 style="font-size:14px;font-weight:600;color:#DC2626;margin-bottom:12px;">❌ Rows with Errors (skipped)</h3>
+    {% for err in row_errors %}
+    <div style="font-size:13px;color:#DC2626;padding:4px 0;border-bottom:1px solid #FEE2E2;">{{ err }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if preview_rows %}
+<div class="card" style="margin-bottom:20px;">
+    <h3 style="font-size:14px;font-weight:600;color:#059669;margin-bottom:12px;">✅ Valid Rows to Import</h3>
+    <div class="table-container" style="box-shadow:none;">
+        <table>
+            <thead>
+                <tr><th>Title</th><th>Type</th><th>Category</th><th>Amount</th><th>Date</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                {% for row in preview_rows %}
+                <tr>
+                    <td>{{ row.title }}</td>
+                    <td><span class="badge {% if row.transaction_type == 'income' %}badge-income{% else %}badge-expense{% endif %}">{{ row.transaction_type }}</span></td>
+                    <td>{{ row.category }}</td>
+                    <td class="{% if row.transaction_type == 'income' %}amount-income{% else %}amount-expense{% endif %}">₹{{ row.amount }}</td>
+                    <td>{{ row.date }}</td>
+                    <td class="text-muted">{{ row.description|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<form method="post" action="{% url 'csv_import' %}">
+    {% csrf_token %}
+    <input type="hidden" name="confirm" value="1">
+    <div style="display:flex;gap:12px;">
+        <button type="submit" class="btn btn-success">✅ Confirm Import ({{ preview_rows|length }} rows)</button>
+        <a href="{% url 'csv_import' %}" class="btn btn-outline">❌ Cancel</a>
+    </div>
+</form>
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">📄</div>
+    <h3 class="empty-state-title">No valid rows to import</h3>
+    <p class="empty-state-text">Please check your CSV file and try again.</p>
+    <a href="{% url 'csv_import' %}" class="btn btn-primary">Try Again</a>
+</div>
+{% endif %}
+{% endblock %}

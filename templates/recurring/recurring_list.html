@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Recurring Transactions | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <h2 class="section-title" style="font-size:22px;margin-bottom:4px;">Recurring Transactions</h2>
+        <p class="text-muted">Automated transactions that repeat on a schedule</p>
+    </div>
+    <a href="{% url 'recurring_add' %}" class="btn btn-primary">➕ Add Recurring</a>
+</div>
+
+{% if recurring_list %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Frequency</th>
+                <th>Next Due</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in recurring_list %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ item.title }}</strong></td>
+                <td>
+                    <span class="badge {% if item.transaction_type == 'income' %}badge-income{% else %}badge-expense{% endif %}">
+                        {{ item.get_transaction_type_display }}
+                    </span>
+                </td>
+                <td>{{ item.get_category_display }}</td>
+                <td class="{% if item.transaction_type == 'income' %}amount-income{% else %}amount-expense{% endif %}">
+                    {% if item.transaction_type == 'income' %}+{% else %}-{% endif %}₹{{ item.amount }}
+                </td>
+                <td>{{ item.get_frequency_display }}</td>
+                <td>{{ item.next_due_date }}</td>
+                <td>
+                    {% if item.is_active %}
+                    <span class="badge badge-income">Active</span>
+                    {% else %}
+                    <span class="badge" style="background:#F1F5F9;color:#64748B;">Paused</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <a href="{% url 'recurring_edit' item.id %}" class="btn btn-outline btn-sm">✏️ Edit</a>
+                        <form method="post" action="{% url 'recurring_toggle' item.id %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm {% if item.is_active %}btn-warning{% else %}btn-success{% endif %}">
+                                {% if item.is_active %}⏸ Pause{% else %}▶ Resume{% endif %}
+                            </button>
+                        </form>
+                        <form method="post" action="{% url 'recurring_delete' item.id %}" style="display:inline;" onsubmit="return confirm('Delete this recurring transaction?')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger btn-sm">🗑️</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card" style="margin-top:20px;background:#FEF3C7;border-left:4px solid #F59E0B;">
+    <p style="font-size:14px;color:#92400E;margin:0;">
+        ℹ️ Recurring transactions are generated automatically when you run:
+        <code style="background:rgba(0,0,0,0.1);padding:2px 6px;border-radius:4px;">python manage.py generate_recurring_transactions</code>
+        — set this up in Windows Task Scheduler or Linux cron for automatic execution.
+    </p>
+</div>
+
+{% else %}
+<div class="empty-state">
+    <div class="empty-state-icon">🔄</div>
+    <h3 class="empty-state-title">No Recurring Transactions</h3>
+    <p class="empty-state-text">Set up recurring transactions for your monthly salary, rent, subscriptions, and bills.</p>
+    <a href="{% url 'recurring_add' %}" class="btn btn-primary">➕ Add First Recurring Transaction</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}Profile | FinTrack{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <div>
+        <h2 class="section-title" style="font-size:22px;margin-bottom:4px;">My Profile</h2>
+        <p class="text-muted">Manage your account information and settings</p>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;" class="profile-grid">
+
+    <!-- Profile Info + Edit -->
+    <div class="card">
+        <div style="text-align:center;margin-bottom:24px;">
+            <div style="width:72px;height:72px;background:#4F46E5;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:white;margin:0 auto 12px;">
+                {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+            </div>
+            <h3 style="font-size:18px;font-weight:700;">{{ user.get_full_name|default:user.username }}</h3>
+            <p class="text-muted" style="font-size:13px;">@{{ user.username }}</p>
+            <p class="text-muted" style="font-size:12px;">Member since {{ user.date_joined|date:"d M Y" }}</p>
+        </div>
+
+        <h4 style="font-size:14px;font-weight:600;margin-bottom:16px;">Update Profile</h4>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>First Name</label>
+                    {{ profile_form.first_name }}
+                    {% if profile_form.first_name.errors %}<ul class="errorlist">{% for e in profile_form.first_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    {{ profile_form.last_name }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                {{ profile_form.email }}
+                {% if profile_form.email.errors %}<ul class="errorlist">{% for e in profile_form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">💾 Save Changes</button>
+        </form>
+
+        <div style="margin-top:16px;text-align:center;">
+            <a href="{% url 'change_password' %}" class="btn btn-outline" style="width:100%;">🔐 Change Password</a>
+        </div>
+    </div>
+
+    <!-- Account Statistics -->
+    <div>
+        <div class="card" style="margin-bottom:20px;">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:16px;">📊 Account Statistics</h4>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div style="text-align:center;padding:16px;background:#F8FAFC;border-radius:8px;">
+                    <div style="font-size:24px;font-weight:700;color:#4F46E5;">{{ stats.total_transactions }}</div>
+                    <div style="font-size:12px;color:#64748B;">Total Transactions</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:#F8FAFC;border-radius:8px;">
+                    <div style="font-size:24px;font-weight:700;color:#059669;">{{ stats.total_income_count }}</div>
+                    <div style="font-size:12px;color:#64748B;">Income Records</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:#F8FAFC;border-radius:8px;">
+                    <div style="font-size:18px;font-weight:700;color:#059669;">₹{{ stats.total_income }}</div>
+                    <div style="font-size:12px;color:#64748B;">Total Income</div>
+                </div>
+                <div style="text-align:center;padding:16px;background:#F8FAFC;border-radius:8px;">
+                    <div style="font-size:18px;font-weight:700;color:#DC2626;">₹{{ stats.total_expenses }}</div>
+                    <div style="font-size:12px;color:#64748B;">Total Expenses</div>
+                </div>
+            </div>
+
+            <div style="margin-top:12px;text-align:center;padding:16px;background:{% if stats.balance >= 0 %}#F0FDF4{% else %}#FEF2F2{% endif %};border-radius:8px;">
+                <div style="font-size:22px;font-weight:700;color:{% if stats.balance >= 0 %}#059669{% else %}#DC2626{% endif %};">₹{{ stats.balance }}</div>
+                <div style="font-size:12px;color:#64748B;">Current Balance</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h4 style="font-size:14px;font-weight:600;margin-bottom:12px;">🔐 Account Info</h4>
+            <div style="font-size:13px;color:#64748B;">
+                <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1F5F9;">
+                    <span>Username</span><strong>{{ user.username }}</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1F5F9;">
+                    <span>Email</span><strong>{{ user.email|default:"Not set" }}</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1F5F9;">
+                    <span>Joined</span><strong>{{ user.date_joined|date:"d M Y" }}</strong>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding:8px 0;">
+                    <span>Last Login</span><strong>{{ user.last_login|date:"d M Y H:i"|default:"Never" }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<style>
+@media (max-width:768px) { .profile-grid { grid-template-columns:1fr !important; } }
+</style>
+{% endblock %}

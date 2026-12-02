@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="FinTrack – Smart Personal Finance Management">
+    <title>{% block title %}{{ page_title }} | FinTrack{% endblock %}</title>
+
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=5">
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<!-- ============================================================
+     SIDEBAR + MAIN LAYOUT (authenticated users)
+     ============================================================ -->
+<div class="app-layout">
+
+    <!-- ---- SIDEBAR ---- -->
+    <aside class="sidebar" id="sidebar">
+        <!-- Brand -->
+        <div class="sidebar-brand">
+            <div class="brand-icon">₹</div>
+            <div class="brand-text">
+                <span class="brand-name">FinTrack</span>
+                <span class="brand-tagline">Smart Finance</span>
+            </div>
+        </div>
+
+        <!-- User Info -->
+        <div class="sidebar-user">
+            <div class="user-avatar">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</div>
+            <div class="user-info">
+                <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+                <span class="user-email">{{ user.email|truncatechars:22 }}</span>
+            </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="sidebar-nav">
+            <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <span class="nav-icon">📊</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="{% url 'transactions' %}" class="nav-link {% if request.resolver_match.url_name == 'transactions' or request.resolver_match.url_name == 'add_transaction' or request.resolver_match.url_name == 'edit_transaction' %}active{% endif %}">
+                <span class="nav-icon">📋</span>
+                <span>Transactions</span>
+            </a>
+            <a href="{% url 'budget_list' %}" class="nav-link {% if request.resolver_match.url_name == 'budget_list' or request.resolver_match.url_name == 'budget_add' or request.resolver_match.url_name == 'budget_edit' %}active{% endif %}">
+                <span class="nav-icon">💰</span>
+                <span>Budgets</span>
+            </a>
+            <a href="{% url 'recurring_list' %}" class="nav-link {% if request.resolver_match.url_name == 'recurring_list' or request.resolver_match.url_name == 'recurring_add' or request.resolver_match.url_name == 'recurring_edit' %}active{% endif %}">
+                <span class="nav-icon">🔄</span>
+                <span>Recurring</span>
+            </a>
+            <a href="{% url 'goals_list' %}" class="nav-link {% if request.resolver_match.url_name == 'goals_list' or request.resolver_match.url_name == 'goal_add' or request.resolver_match.url_name == 'goal_edit' %}active{% endif %}">
+                <span class="nav-icon">🎯</span>
+                <span>Goals</span>
+            </a>
+            <a href="{% url 'reports' %}" class="nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}">
+                <span class="nav-icon">📈</span>
+                <span>Reports</span>
+            </a>
+            <a href="{% url 'csv_import' %}" class="nav-link {% if request.resolver_match.url_name == 'csv_import' or request.resolver_match.url_name == 'csv_export' %}active{% endif %}">
+                <span class="nav-icon">📁</span>
+                <span>Import/Export</span>
+            </a>
+            <a href="{% url 'profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                <span class="nav-icon">👤</span>
+                <span>Profile</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+
+        <!-- Logout -->
+        <form method="post" action="{% url 'logout' %}" class="sidebar-logout">
+            {% csrf_token %}
+            <button type="submit" class="logout-btn">
+                <span class="nav-icon">🚪</span>
+                <span>Logout</span>
+            </button>
+        </form>
+    </aside>
+
+    <!-- ---- MAIN CONTENT AREA ---- -->
+    <div class="main-content">
+
+        <!-- Top Header Bar -->
+        <header class="top-header">
+            <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Toggle Menu">☰</button>
+            <h1 class="page-heading">{% block page_heading %}{{ page_title }}{% endblock %}</h1>
+            <div class="header-right">
+                <span class="header-greeting">Hello, {{ user.first_name|default:user.username }}!</span>
+            </div>
+        </header>
+
+        <!-- Flash Messages -->
+        {% if messages %}
+        <div class="messages-container" id="messagesContainer">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}" role="alert">
+                <span class="alert-icon">
+                    {% if message.tags == 'success' %}✅
+                    {% elif message.tags == 'error' %}❌
+                    {% elif message.tags == 'warning' %}⚠️
+                    {% else %}ℹ️{% endif %}
+                </span>
+                <span class="alert-text">{{ message }}</span>
+                <button class="alert-close" onclick="this.parentElement.remove()" aria-label="Close">×</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Main Page Content -->
+        <main class="content-area">
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>© 2024 FinTrack – Smart Personal Finance Management | Built with Django &amp; MySQL</p>
+        </footer>
+    </div>
+
+</div>
+
+<!-- Mobile sidebar overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+{% else %}
+<!-- ============================================================
+     AUTH LAYOUT (unauthenticated users)
+     ============================================================ -->
+<div class="auth-layout">
+    {% if messages %}
+    <div class="messages-container auth-messages" id="messagesContainer">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" role="alert">
+            <span class="alert-icon">
+                {% if message.tags == 'success' %}✅
+                {% elif message.tags == 'error' %}❌
+                {% else %}ℹ️{% endif %}
+            </span>
+            <span class="alert-text">{{ message }}</span>
+            <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
+
+<script src="{% static 'js/script.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

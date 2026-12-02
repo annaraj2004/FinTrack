@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}Register | Expense Tracker{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card">
+    <!-- Left Panel: Branding -->
+    <div class="auth-panel auth-brand-panel">
+        <div class="auth-brand-content">
+            <div class="auth-logo">₹</div>
+            <h2 class="auth-brand-title">Expense Tracker</h2>
+            <p class="auth-brand-desc">
+                Take control of your finances. Track income, manage expenses, 
+                and understand your spending patterns.
+            </p>
+            <div class="auth-features">
+                <div class="auth-feature-item">✅ Track Income & Expenses</div>
+                <div class="auth-feature-item">✅ Category-wise Reports</div>
+                <div class="auth-feature-item">✅ Monthly Summaries</div>
+                <div class="auth-feature-item">✅ Secure & Private</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel: Register Form -->
+    <div class="auth-panel auth-form-panel">
+        <div class="auth-form-container">
+            <h1 class="auth-title">Create Account</h1>
+            <p class="auth-subtitle">Join thousands managing their finances smartly</p>
+
+            <form method="post" action="{% url 'register' %}" id="registerForm" novalidate>
+                {% csrf_token %}
+
+                <!-- First Name & Last Name -->
+                <div class="form-row-two">
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name</label>
+                        {{ form.first_name }}
+                        {% if form.first_name.errors %}
+                            <span class="field-error">{{ form.first_name.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name</label>
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}
+                            <span class="field-error">{{ form.last_name.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Username -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.username.id_for_label }}">Username <span class="required">*</span></label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <span class="field-error">{{ form.username.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Email -->
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.email.id_for_label }}">Email Address</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}
+                        <span class="field-error">{{ form.email.errors.0 }}</span>
+                    {% endif %}
+                </div>
+
+                <!-- Password -->
+                <div class="form-group">
+                    <label class="form-label" for="id_password">Password <span class="required">*</span></label>
+                    <div class="password-wrapper">
+                        {{ form.password }}
+                        <button type="button" class="toggle-password" onclick="togglePassword('id_password', this)" aria-label="Toggle password visibility">👁</button>
+                    </div>
+                    {% if form.password.errors %}
+                        <span class="field-error">{{ form.password.errors.0 }}</span>
+                    {% endif %}
+                    <!-- Password strength bar -->
+                    <div class="password-strength-bar" id="passwordStrengthBar">
+                        <div class="strength-fill" id="strengthFill"></div>
+                    </div>
+                    <span class="strength-label" id="strengthLabel"></span>
+                </div>
+
+                <!-- Confirm Password -->
+                <div class="form-group">
+                    <label class="form-label" for="id_confirm_password">Confirm Password <span class="required">*</span></label>
+                    <div class="password-wrapper">
+                        {{ form.confirm_password }}
+                        <button type="button" class="toggle-password" onclick="togglePassword('id_confirm_password', this)" aria-label="Toggle password visibility">👁</button>
+                    </div>
+                    {% if form.confirm_password.errors %}
+                        <span class="field-error">{{ form.confirm_password.errors.0 }}</span>
+                    {% endif %}
+                    <span class="field-error" id="confirmPasswordError" style="display:none;">Passwords do not match.</span>
+                </div>
+
+                <!-- Non-field errors (e.g., form-level validation errors) -->
+                {% if form.non_field_errors %}
+                    <div class="form-error-box">
+                        {% for error in form.non_field_errors %}
+                            <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary btn-full" id="registerBtn">
+                    Create Account
+                </button>
+            </form>
+
+            <p class="auth-switch">
+                Already have an account? <a href="{% url 'login' %}">Sign In</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock auth_content %}
+
+{% block extra_js %}
+<script>
+    // Password strength checker
+    document.getElementById('id_password').addEventListener('input', function() {
+        checkPasswordStrength(this.value);
+    });
+
+    // Confirm password real-time validation
+    document.getElementById('id_confirm_password').addEventListener('input', function() {
+        const password = document.getElementById('id_password').value;
+        const confirmError = document.getElementById('confirmPasswordError');
+        if (this.value && this.value !== password) {
+            confirmError.style.display = 'block';
+        } else {
+            confirmError.style.display = 'none';
+        }
+    });
+</script>
+{% endblock extra_js %}
